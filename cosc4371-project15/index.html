@@ -263,6 +263,10 @@ const slides = [...document.querySelectorAll('.slide')];
 const $ = selector => document.querySelector(selector);
 const isAudience = document.documentElement.classList.contains('audience');
 const peerOrigin = location.protocol === 'file:' ? '*' : location.origin;
+const isWindows = /Windows/i.test(navigator.userAgentData?.platform || navigator.userAgent);
+if (isWindows && !isAudience) {
+  $('#display-status').textContent = 'Using a projector? Connect HDMI, press Windows + P, choose Extend, then click Presenter view.';
+}
 let audienceWindow = null;
 
 function sendState(replay = false) {
@@ -497,10 +501,14 @@ window.addEventListener('message', event => {
     if (msg.replay) $('.replay-score').click();
   } else if (audienceWindow && event.source === audienceWindow) {
     if (msg.type === 'deck-ready') {
-      $('#display-status').textContent = 'Move the audience window to the extended HDMI display and double-click the slide for full screen.';
+      $('#display-status').textContent = isWindows
+        ? 'Drag the Audience slides window to the projector and press F11 there. Keep this window on your laptop for notes.'
+        : 'Move the audience window to the extended HDMI display and double-click the slide for full screen.';
       sendState();
     } else if (msg.type === 'deck-fullscreen-help') {
-      $('#display-status').textContent = 'In the audience window, use the browser’s View menu to enter full screen.';
+      $('#display-status').textContent = isWindows
+        ? 'Click the Audience slides window on the projector and press F11 for browser full screen.'
+        : 'In the audience window, use the browser’s View menu to enter full screen.';
     } else if (msg.type === 'deck-key') {
       if (msg.key === 'next') advance(1);
       if (msg.key === 'prev') advance(-1);
