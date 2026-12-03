@@ -56,7 +56,7 @@
 .flow-labels span:last-child { color:var(--rust); }
 .flow-labels b { font-variant-numeric:tabular-nums; }
 .flow-chart { width:100%; display:block; background:#efefe5; border-radius:4px; margin:6px 0; }
-.flow-chart circle { fill:var(--teal); }
+.flow-chart circle { fill:var(--teal); transition:none; }
 .flow-chart .miss { fill:var(--rust); }
 .flow-caption { font-size:17px; line-height:1.35; min-height:25px; }
 .flow-print { display:none; }
@@ -116,10 +116,8 @@
 }
 .results .result-notes p { font-size:19px; }
 @media screen and (prefers-reduced-motion:no-preference) {
-  .flow-chart circle.changed { animation:emphasize-dot .7s ease-out; }
-  @keyframes emphasize-dot {
-    0% { stroke:var(--ink); stroke-width:1.7; translate:0 -2px; }
-    100% { stroke:transparent; stroke-width:0; translate:0 0; }
+  .flow-panels.is-moving .flow-chart circle {
+    transition:transform 800ms cubic-bezier(.35,.05,.25,1) var(--dot-delay);
   }
 }
 @media screen and (max-width:650px) and (orientation:portrait) {
@@ -461,6 +459,9 @@ const cohortMasks = [
 ];
 const svgNS = 'http://www.w3.org/2000/svg';
 let resultStep = 0;
+let flowTimer;
+const flowGrid = $('.flow-panels');
+const flowMotion = matchMedia('screen and (prefers-reduced-motion: no-preference)');
 const flowPanels = cohortMasks.map(([name, masks]) => {
   const total = masks[0].length;
   const panel = document.createElement('figure');
@@ -469,7 +470,7 @@ const flowPanels = cohortMasks.map(([name, masks]) => {
     <div class="flow-labels"><span>Flagged <b></b></span><span>Missed <b></b></span></div>
     <svg class="flow-chart" viewBox="0 0 520 126" aria-hidden="true"><path d="M260 6 V120" fill="none" stroke="#a2b0a8" stroke-dasharray="3 4"/></svg>
     <figcaption class="flow-caption"></figcaption>`;
-  $('.flow-panels').append(panel);
+  flowGrid.append(panel);
   const graph = panel.querySelector('svg');
   const columns = total > 500 ? 46 : 32;
   const pitch = 238 / columns;
@@ -478,6 +479,7 @@ const flowPanels = cohortMasks.map(([name, masks]) => {
     point.setAttribute('cx', 8 + (i % columns + .5) * pitch);
     point.setAttribute('cy', 6 + (Math.floor(i / columns) + .5) * pitch);
     point.setAttribute('r', pitch * .38);
+    point.style.setProperty('--dot-delay', (i % columns) * 3 + 'ms');
     graph.append(point);
     return point;
   });
@@ -517,25 +519,38 @@ flowLanguages.forEach((language, step) => {
   button.onclick = () => showResultStep(step);
   $('.flow-switch').append(button);
 });
-function showResultStep(step) {
+function showResultStep(step, animate = true) {
+  if (animate && step === resultStep) return;
   resultStep = step;
+  const moving = animate && flowMotion.matches && slides[index].matches('.results');
+  clearTimeout(flowTimer);
+  flowGrid.classList.toggle('is-moving', moving);
   [...$('.language-bars').children].forEach((group,i) => group.classList.toggle('is-selected', i === step));
+  const captions = [];
   for (const {panel, masks, counts, points, total} of flowPanels) {
     let lost = 0, gained = 0;
     points.forEach((point, i) => {
       const missed = masks[step][i] === '0';
       if (missed && masks[0][i] === '1') lost++;
       if (!missed && masks[0][i] === '0') gained++;
-      point.classList.toggle('changed', point.classList.contains('miss') !== missed);
       point.classList.toggle('miss', missed);
       point.style.transform = missed ? 'translateX(264px)' : 'translateX(0px)';
     });
     const [caught, missed] = panel.querySelectorAll('.flow-labels b');
     caught.textContent = counts[step];
     missed.textContent = total - counts[step];
-    panel.querySelector('figcaption').textContent = step
+    const caption = panel.querySelector('figcaption');
+    const summary = step
       ? `Vs. English: ${lost} lost their flag · ${gained} newly flagged`
       : 'English baseline · before translation';
+    captions.push([caption, summary]);
+    caption.textContent = moving ? `Moving to ${flowLanguages[step]} · final counts above` : summary;
+  }
+  if (moving) {
+    flowTimer = setTimeout(() => {
+      flowGrid.classList.remove('is-moving');
+      for (const [caption, summary] of captions) caption.textContent = summary;
+    }, 960);
   }
   [...$('.flow-switch').children].forEach((button,i) => button.setAttribute('aria-pressed', String(i === step)));
   const label = slides[index].matches('.results') ? ['Show German', 'Show French'][step] : '';
@@ -555,7 +570,7 @@ function renderSlide(nextIndex) {
   slides.forEach((s, i) => s.classList.toggle('current', i === index));
   const slide = slides[index];
   if (slide.matches('.results')) {
-    showResultStep(movingBack ? 2 : 0);
+    showResultStep(movingBack ? 2 : 0, false);
   } else {
     $('#next').textContent = '→'; $('#next').setAttribute('aria-label', 'Next slide');
   }
@@ -695,8 +710,8 @@ if (!isAudience) setInterval(() => {
   if (audienceWindow && audienceWindow.closed) endPresenter();
 }, 250);
 let beforePrintLanguage = 'en', beforePrintStep = 0;
-window.addEventListener('beforeprint', () => { stopCycle(); beforePrintLanguage = language; beforePrintStep = resultStep; showLanguage('en'); showResultStep(1); });
-window.addEventListener('afterprint', () => { showLanguage(beforePrintLanguage); showResultStep(beforePrintStep); });
+window.addEventListener('beforeprint', () => { stopCycle(); beforePrintLanguage = language; beforePrintStep = resultStep; showLanguage('en'); showResultStep(1, false); });
+window.addEventListener('afterprint', () => { showLanguage(beforePrintLanguage); showResultStep(beforePrintStep, false); });
 new ResizeObserver(sizeStage).observe($('.viewport'));
 if (isAudience) {
   document.title = 'Audience slides · Project 15';
