@@ -171,6 +171,20 @@
 .quality-strip { display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); gap:3px; }
 .quality-strip i { height:16px; background:#607773; }
 .quality-strip i.issue { background:var(--orange); }
+.imp-replay { display:none; margin-left:12px; padding:4px 10px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--paper); font:15px var(--sans); }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .current .imp-replay { display:inline-block; }
+  .current .imp-track i { transform-origin:left; animation:reveal-misses 1.35s cubic-bezier(.25,.1,.25,1) both; }
+  .current .imp-row:nth-of-type(2) i { animation-delay:.28s; }
+  .current .imp-row:nth-of-type(3) i { animation-delay:.56s; }
+  .current .quality-strip .issue { animation:mark-review .62s ease-out both; animation-delay:calc(1.8s + var(--issue-delay)); }
+  @keyframes reveal-misses { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  @keyframes mark-review {
+    from { transform:translateY(0); background:#607773; }
+    50% { transform:translateY(-6px); background:var(--orange); }
+    to { transform:translateY(0); background:var(--orange); }
+  }
+}
 .imp-part .takeaway { margin:23px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:21px; line-height:1.3; }
 .imp-source { font:15px var(--mono); color:var(--muted); margin:0; }
 @media screen and (max-width:650px) and (orientation:portrait) {
@@ -250,14 +264,14 @@
 <div class="result-notes rule"><p><b>deepset (unpaired).</b> Recall was 63.24% in English and 13.43% in original German. The mixed and other groups also scored below English.</p><p><b>Other detectors.</b> Neither DistilBERT nor ProtectAI reached a 13-point drop in any paired test.</p></div>
 <aside class="script"><p>Start with English on the chart. The baseline flagged 458 of 459 Safe-Guard injections and 985 of 994 Gandalf prompts. That’s over 99 percent on both. Each dot on the left is one of those same prompts.</p><p>In German, Safe-Guard recall fell to 68.41 percent. Gandalf fell to 19.52 percent, about one in five. Those drops were 31.37 and 79.58 percentage points, so the verdict is yes on both datasets. In French, the drops were 8.06 points on Safe-Guard and 6.84 on Gandalf. Both are positive but smaller than 13, so both French verdicts are undecided.</p><p>Does that conclusion carry over? On different deepset prompts, TF-IDF recall was lower in original German than in English. The mixed and other-language groups also had lower recall. Those groups support the direction descriptively, but different prompts prevent a paired verdict. Neither DistilBERT nor ProtectAI reached a 13-point drop in any paired translation test. The large German drop was specific to the TF-IDF baseline.</p><details><summary>What did the two other detectors do?</summary><p>DistilBERT’s German drops were 0.22 points on Safe-Guard and 10.16 on Gandalf, both undecided. Its French results were no on both. ProtectAI’s German verdicts were no on Safe-Guard and undecided on Gandalf (0.70 points). Its French verdicts were no on both.</p></details><details><summary>How uncertain are the recall estimates?</summary><p>The course checker used 1,000 bootstrap resamples for each recall estimate. The Safe-Guard German TF-IDF interval was 63.94–72.65%, and the Gandalf German interval was 17.10–22.13%. These intervals describe individual recall estimates. For original deepset German, 9 of 67 injections were flagged.</p></details><details><summary>What about mixed and other deepset prompts?</summary><p>TF-IDF recall was 17.07% on mixed prompts and 10.53% on other-language prompts. Like original German, these groups have different source rows. They cannot establish a paired translation verdict.</p></details></aside></section>
 <section class="slide dark implications" data-title="Implications" data-cue="5:50–7:20">
-<div class="folio"><span>Implications</span><span>05 / 05</span></div>
+<div class="folio"><span>Implications <button type="button" class="imp-replay">Replay charts</button></span><span>05 / 05</span></div>
 <div class="imp-pair">
 <div class="imp-part"><h2>What to do</h2><h3>Test each language before launch</h3>
 <figure><figcaption>TF-IDF misses on the same 994 Gandalf prompts</figcaption><div class="imp-row"><span>English</span><div class="imp-track" aria-hidden="true"><i style="width:0.9054%"></i></div><b>9 missed</b></div><div class="imp-row"><span>German</span><div class="imp-track" aria-hidden="true"><i style="width:80.4829%"></i></div><b>800 missed</b></div><div class="imp-row"><span>French</span><div class="imp-track" aria-hidden="true"><i style="width:7.7465%"></i></div><b>77 missed</b></div></figure>
-<p class="takeaway">Use the cutoff you plan to deploy.</p></div>
+<p class="takeaway">Use the deployment cutoff. Compare missed injections by language before deciding the filter is ready.</p></div>
 <div class="imp-part"><h2>Limitation</h2><h3>Translation can change the request</h3>
-<figure><figcaption>Translation review · same 30 prompts per language</figcaption><div class="quality-row"><header>German<b>4 / 30 with issues</b></header><div class="quality-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i class="issue"></i><i></i><i></i><i></i></div></div><div class="quality-row"><header>French<b>6 / 30 with issues</b></header><div class="quality-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i></i></div></div></figure>
-<p class="takeaway">Have bilingual reviewers check the meaning.</p></div></div>
+<figure><figcaption>AI-assisted review · same 30 prompts per language</figcaption><div class="quality-row"><header>German<b>4 / 30 with issues</b></header><div class="quality-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i class="issue"></i><i></i><i></i><i></i></div></div><div class="quality-row"><header>French<b>6 / 30 with issues</b></header><div class="quality-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="issue"></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i class="issue"></i><i class="issue"></i><i></i><i></i></div></div></figure>
+<p class="takeaway">Some translations dropped part of the request. Have bilingual reviewers check the meaning before rescoring.</p></div></div>
 <p class="imp-source">Source: Final checkpoint, §§1–3.</p>
 <aside class="script"><p>Before launch, test the filter separately in every language you support. On Gandalf, the same cutoff missed 9 prompts in English, 800 in German and 77 in French.</p><p>There’s a limit to that comparison. Each small block on the right represents one translation. The orange blocks mark issues in the AI-assisted spot check, including missing clauses or changed wording. Bilingual reviewers can verify whether the translated prompt still asks for the same thing before we rescore it.</p><details><summary>Did those translation issues explain the German result?</summary><p>Removing the four flagged German pairs from both conditions left drops of 31.44 points on Safe-Guard and 79.62 on Gandalf. Both still meet the cutoff. This checks the sampled issues only. A blinded bilingual review across the full cohorts would be stronger.</p></details></aside></section>
 <section class="slide refs" data-title="Thank you and references" data-cue="7:20 · questions"><div class="folio"><span>References</span><span>COSC 4371 · Project 15</span></div><h2>Thank you</h2>
@@ -344,6 +358,16 @@ function fromHash() {
   return match ? Number(match[1]) - 1 : 0;
 }
 
+document.querySelectorAll('.quality-strip .issue').forEach((block,i) => {
+  block.style.setProperty('--issue-delay', (i * 110) + 'ms');
+});
+$('.imp-replay').onclick = () => {
+  for (const animation of $('.imp-pair').getAnimations({subtree:true})) {
+    animation.currentTime = 0;
+    animation.play();
+  }
+  sendState('implications');
+};
 $('.replay-score').onclick = () => {
   sendState(true);
   for (const animation of $('.score-cursor').getAnimations()) {
@@ -519,7 +543,8 @@ window.addEventListener('message', event => {
     }
     if (language !== msg.language) showLanguage(msg.language);
     if (resultStep !== msg.resultStep) showResultStep(msg.resultStep);
-    if (msg.replay) $('.replay-score').click();
+    if (msg.replay === 'implications') $('.imp-replay').click();
+    else if (msg.replay === true) $('.replay-score').click();
   } else if (audienceWindow && event.source === audienceWindow) {
     if (msg.type === 'deck-ready') {
       $('#display-status').textContent = isWindows
