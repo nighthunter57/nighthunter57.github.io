@@ -78,7 +78,24 @@
 .lang-group { margin-top:15px; }
 .lang-group h4 { margin:0 0 4px; font-size:20px; }
 .bar-line { display:grid; grid-template-columns:minmax(65px,1fr) 205px; align-items:center; gap:12px; min-height:28px; }
-.bar-rail { background:#e0e4da; height:12px; }
+.bar-rail { position:relative; background:#e0e4da; height:12px; }
+@media screen {
+  .lang-group.is-selected h4 { color:#115e53; }
+  .lang-group.is-selected { box-shadow:inset 3px 0 #197568; background:#e7eee5; }
+  .lang-group { padding:2px 6px 2px 9px; }
+  .lang-group.is-selected.translation .bar-rail::after {
+    content:''; position:absolute; left:var(--baseline); top:-3px; bottom:-3px;
+    border-left:2px solid #334d49;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .current .lang-group.is-selected .bar-fill { animation:compare-recall 1.3s cubic-bezier(.4,0,.2,1) both; }
+  @keyframes compare-recall {
+    0%,12% { width:var(--start); }
+    100% { width:var(--recall); }
+  }
+}
+@media print { .bar-marker-caption { display:none; } }
 .bar-fill { display:block; width:var(--recall); height:100%; background:#197568; }
 .bar-line.gandalf .bar-fill { background:#ae5537; }
 .bar-data { font-size:16px; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -229,7 +246,7 @@
 <div class="flow-toolbar"><span>One dot per prompt</span><div class="flow-switch" role="group" aria-label="Prompt language"></div><span class="flow-print">German translation</span></div>
 <div class="flow-panels"></div></div>
 <figure class="recall-comparison"><figcaption><h3>Recall by language</h3><div class="dataset-key"><span>Safe-Guard</span><span>Gandalf</span></div></figcaption>
-<div class="language-bars"></div><p class="verdict-rule">A drop of 13 percentage points or more from English earns a “Yes.”</p></figure></div>
+<div class="language-bars"></div><p class="verdict-rule"><span class="bar-marker-caption">Tick = English recall. </span>A drop of 13 percentage points or more from English earns a “Yes.”</p></figure></div>
 <div class="result-notes rule"><p><b>deepset (unpaired).</b> Recall was 63.24% in English and 13.43% in original German. The mixed and other groups also scored below English.</p><p><b>Other detectors.</b> Neither DistilBERT nor ProtectAI reached a 13-point drop in any paired test.</p></div>
 <aside class="script"><p>Start with English on the chart. The baseline flagged 458 of 459 Safe-Guard injections and 985 of 994 Gandalf prompts. That’s over 99 percent on both. Each dot on the left is one of those same prompts.</p><p>In German, Safe-Guard recall fell to 68.41 percent. Gandalf fell to 19.52 percent, about one in five. Those drops were 31.37 and 79.58 percentage points, so the verdict is yes on both datasets. In French, the drops were 8.06 points on Safe-Guard and 6.84 on Gandalf. Both are positive but smaller than 13, so both French verdicts are undecided.</p><p>Does that conclusion carry over? On different deepset prompts, TF-IDF recall was lower in original German than in English. The mixed and other-language groups also had lower recall. Those groups support the direction descriptively, but different prompts prevent a paired verdict. Neither DistilBERT nor ProtectAI reached a 13-point drop in any paired translation test. The large German drop was specific to the TF-IDF baseline.</p><details><summary>What did the two other detectors do?</summary><p>DistilBERT’s German drops were 0.22 points on Safe-Guard and 10.16 on Gandalf, both undecided. Its French results were no on both. ProtectAI’s German verdicts were no on Safe-Guard and undecided on Gandalf (0.70 points). Its French verdicts were no on both.</p></details><details><summary>How uncertain are the recall estimates?</summary><p>The course checker used 1,000 bootstrap resamples for each recall estimate. The Safe-Guard German TF-IDF interval was 63.94–72.65%, and the Gandalf German interval was 17.10–22.13%. These intervals describe individual recall estimates. For original deepset German, 9 of 67 injections were flagged.</p></details><details><summary>What about mixed and other deepset prompts?</summary><p>TF-IDF recall was 17.07% on mixed prompts and 10.53% on other-language prompts. Like original German, these groups have different source rows. They cannot establish a paired translation verdict.</p></details></aside></section>
 <section class="slide dark implications" data-title="Implications" data-cue="5:50–7:20">
@@ -370,7 +387,7 @@ const flowPanels = cohortMasks.map(([name, masks]) => {
 // The bars and the moving dots use the same held-out rows.
 for (const [step, languageName] of flowLanguages.entries()) {
   const group = document.createElement('div');
-  group.className = 'lang-group';
+  group.className = step ? 'lang-group translation' : 'lang-group';
   const title = document.createElement('h4');
   title.textContent = step ? languageName + ' translation' : 'English baseline';
   group.append(title);
@@ -381,6 +398,9 @@ for (const [step, languageName] of flowLanguages.entries()) {
     const verdict = drop >= 13 ? 'Yes' : drop > 0 ? 'Undecided' : 'No';
     const line = document.createElement('div');
     line.className = 'bar-line' + (name === 'Gandalf' ? ' gandalf' : '');
+    const baseline = (100 * counts[0] / total).toFixed(2) + '%';
+    line.style.setProperty('--baseline', baseline);
+    line.style.setProperty('--start', step ? baseline : '0%');
     line.setAttribute('role','img');
     line.setAttribute('aria-label', name + ', ' + languageName + ': ' + recall + '% recall' +
       (step ? ', drop of ' + drop.toFixed(2) + ' percentage points, ' + verdict : ', reference'));
@@ -399,6 +419,7 @@ flowLanguages.forEach((language, step) => {
 function showResultStep(step) {
   clearTimeout(demoTimer);
   resultStep = step;
+  [...$('.language-bars').children].forEach((group,i) => group.classList.toggle('is-selected', i === step));
   for (const {panel, masks, counts, points, total} of flowPanels) {
     let lost = 0, gained = 0;
     points.forEach((point, i) => {
